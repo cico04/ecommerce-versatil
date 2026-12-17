@@ -6,11 +6,13 @@ export default function Login() {
   const { stores, login, register } = useStore();
   const navigate = useNavigate();
 
-  const [role, setRole] = useState("cliente"); // "lojista" | "cliente"
-  const [authMode, setAuthMode] = useState("login"); // "login" | "register"
+  const [role, setRole] = useState("cliente");
+  const [authMode, setAuthMode] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [storeSlug, setStoreSlug] = useState(stores[0]?.slug || "");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!storeSlug && stores.length > 0) {
@@ -20,18 +22,22 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const ok =
+    setError("");
+    setSubmitting(true);
+
+    const result =
       authMode === "register"
         ? await register({ email, password, role, storeSlug })
         : await login({ email, password, role, storeSlug });
 
-    if (!ok) return;
+    setSubmitting(false);
 
-    if (role === "lojista") {
-      navigate(`/admin/${storeSlug}`);
-    } else {
-      navigate(`/${storeSlug}`);
+    if (!result.ok) {
+      setError(result.error);
+      return;
     }
+
+    navigate(role === "lojista" ? `/admin/${storeSlug}` : `/${storeSlug}`);
   };
 
   const handleBrowseAsGuest = () => {
@@ -47,7 +53,7 @@ export default function Login() {
             ← Voltar para início
           </Link>
           <h1 className="text-2xl font-bold mt-2">
-            {authMode === "login" ? "Acessar Plataforma" : "Criar Conta"}
+            {authMode === "login" ? "Acessar conta" : "Criar conta"}
           </h1>
           <p className="text-sm text-slate-500">
             {authMode === "login"
@@ -56,7 +62,6 @@ export default function Login() {
           </p>
         </div>
 
-        {/* Seletor de Perfil */}
         <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-lg">
           <button
             type="button"
@@ -78,7 +83,12 @@ export default function Login() {
           </button>
         </div>
 
-        {/* Formulário */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 rounded-lg">
+            {error}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium mb-1">Loja</label>
@@ -122,24 +132,29 @@ export default function Login() {
 
           <button
             type="submit"
-            className="w-full bg-slate-900 text-white py-2.5 rounded-lg font-medium hover:bg-slate-800 transition"
+            disabled={submitting}
+            className="w-full bg-slate-900 text-white py-2.5 rounded-lg font-medium hover:bg-slate-800 disabled:opacity-60 transition"
           >
-            {authMode === "register"
-              ? "Cadastrar e Continuar"
+            {submitting
+              ? "Aguarde..."
+              : authMode === "register"
+              ? "Cadastrar e continuar"
               : role === "lojista"
-              ? "Entrar no Painel da Loja"
-              : "Entrar na Loja"}
+              ? "Entrar no painel"
+              : "Entrar na loja"}
           </button>
         </form>
 
-        {/* Alternar entre Login e Cadastro */}
         <div className="text-center text-sm text-slate-600">
           {authMode === "login" ? (
             <>
               Não tem conta?{" "}
               <button
                 type="button"
-                onClick={() => setAuthMode("register")}
+                onClick={() => {
+                  setAuthMode("register");
+                  setError("");
+                }}
                 className="font-semibold text-slate-900 hover:underline"
               >
                 Cadastrar
@@ -150,7 +165,10 @@ export default function Login() {
               Já tem conta?{" "}
               <button
                 type="button"
-                onClick={() => setAuthMode("login")}
+                onClick={() => {
+                  setAuthMode("login");
+                  setError("");
+                }}
                 className="font-semibold text-slate-900 hover:underline"
               >
                 Fazer login
@@ -159,7 +177,6 @@ export default function Login() {
           )}
         </div>
 
-        {/* Opção de entrar sem login (apenas para cliente) */}
         {role === "cliente" && (
           <div className="pt-3 border-t border-slate-200">
             <button
@@ -170,7 +187,7 @@ export default function Login() {
               Entrar sem login (apenas navegar)
             </button>
             <p className="text-xs text-slate-400 text-center mt-2">
-              Você pode ver os produtos, mas precisará se cadastrar para finalizar a compra.
+              Você pode ver os produtos, mas precisará entrar para finalizar o pedido.
             </p>
           </div>
         )}

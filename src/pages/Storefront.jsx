@@ -1,12 +1,13 @@
 import { useState, useMemo } from "react";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { ShoppingCart, X, Plus, Minus, ArrowLeft, LogIn } from "lucide-react";
 import { useStore } from "../context/StoreContext";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { formatBRL } from "../utils/format";
 
 export default function Storefront() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { stores, products, user, createOrder } = useStore();
+  const { stores, products, user, loading, createOrder } = useStore();
 
   const store = stores.find((s) => s.slug === slug);
   const storeProducts = useMemo(
@@ -17,6 +18,14 @@ export default function Storefront() {
   const [cart, setCart] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [orderDone, setOrderDone] = useState(null);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-slate-500 text-sm">
+        Carregando loja...
+      </div>
+    );
+  }
 
   if (!store) {
     return (
@@ -103,7 +112,6 @@ export default function Storefront() {
         </div>
       </header>
 
-      {/* Banner Hero */}
       <section className="relative h-56 w-full overflow-hidden bg-slate-900">
         <img
           src={store.banner}
@@ -116,7 +124,6 @@ export default function Storefront() {
         </div>
       </section>
 
-      {/* Produtos */}
       <main className="max-w-5xl mx-auto px-4 py-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {storeProducts.map((product) => (
           <div
@@ -137,9 +144,7 @@ export default function Storefront() {
                 <p className="text-xs text-slate-400">Estoque: {product.stock}</p>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-lg font-bold">
-                  R$ {product.price.toFixed(2).replace(".", ",")}
-                </span>
+                <span className="text-lg font-bold">{formatBRL(product.price)}</span>
                 <button
                   onClick={() => addToCart(product)}
                   className={`text-white px-3 py-1.5 rounded-lg text-sm font-medium ${store.accent}`}
@@ -152,12 +157,11 @@ export default function Storefront() {
         ))}
       </main>
 
-      {/* Carrinho */}
       {isCartOpen && (
         <div className="fixed inset-0 z-20 flex justify-end bg-black/40">
           <div className="w-full max-w-sm bg-white h-full flex flex-col shadow-xl">
             <div className="p-4 border-b flex items-center justify-between">
-              <h2 className="font-bold text-lg">Seu Pedido</h2>
+              <h2 className="font-bold text-lg">Seu pedido</h2>
               <button onClick={() => setIsCartOpen(false)}>
                 <X size={20} />
               </button>
@@ -167,9 +171,8 @@ export default function Storefront() {
               {orderDone ? (
                 <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl text-sm">
                   <p className="font-bold">Pedido registrado!</p>
-                  <p className="mt-1">Código: <span className="font-mono">{orderDone}</span></p>
-                  <p className="text-xs mt-2">
-                    Ele já aparece no painel interno do lojista em <span className="font-mono">/admin/{store.slug}</span>.
+                  <p className="mt-1">
+                    Código: <span className="font-mono">{orderDone}</span>
                   </p>
                 </div>
               ) : cart.length === 0 ? (
@@ -180,7 +183,7 @@ export default function Storefront() {
                     <div>
                       <p className="font-medium text-sm">{item.name}</p>
                       <p className="text-xs text-slate-500">
-                        R$ {(item.price * item.qty).toFixed(2).replace(".", ",")}
+                        {formatBRL(item.price * item.qty)}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -201,13 +204,13 @@ export default function Storefront() {
               <div className="p-4 border-t space-y-3">
                 <div className="flex justify-between font-bold">
                   <span>Total</span>
-                  <span>R$ {total.toFixed(2).replace(".", ",")}</span>
+                  <span>{formatBRL(total)}</span>
                 </div>
                 <button
                   onClick={handleCheckout}
                   className={`w-full text-white py-2.5 rounded-lg font-medium ${store.accent}`}
                 >
-                  {user ? "Confirmar Pedido" : "Entrar / Cadastrar para Comprar"}
+                  {user ? "Confirmar pedido" : "Entrar para finalizar"}
                 </button>
               </div>
             )}

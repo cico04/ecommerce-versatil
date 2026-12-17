@@ -2,10 +2,12 @@ import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Trash2, CheckCircle2, Clock, ExternalLink } from "lucide-react";
 import { useStore } from "../context/StoreContext";
+import { formatBRL } from "../utils/format";
 
 export default function AdminPanel() {
   const { slug } = useParams();
-  const { stores, products, orders, addProduct, deleteProduct, toggleOrderStatus } = useStore();
+  const { stores, products, orders, loading, addProduct, deleteProduct, toggleOrderStatus } =
+    useStore();
 
   const store = stores.find((s) => s.slug === slug);
   const [tab, setTab] = useState("produtos");
@@ -14,6 +16,10 @@ export default function AdminPanel() {
   const [category, setCategory] = useState("");
   const [price, setPrice] = useState("");
   const [stock, setStock] = useState("10");
+
+  if (loading) {
+    return <div className="p-10 text-sm text-slate-500">Carregando painel...</div>;
+  }
 
   if (!store) return <div className="p-10">Loja não encontrada.</div>;
 
@@ -33,6 +39,7 @@ export default function AdminPanel() {
     setName("");
     setCategory("");
     setPrice("");
+    setStock("10");
   };
 
   return (
@@ -76,7 +83,7 @@ export default function AdminPanel() {
           <div className="space-y-6">
             <form
               onSubmit={handleAddProduct}
-              className="bg-white p-4 rounded-xl border grid grid-cols-1 sm:grid-cols-5 gap-3"
+              className="bg-white p-4 rounded-xl border grid grid-cols-1 sm:grid-cols-6 gap-3"
             >
               <input
                 required
@@ -100,6 +107,15 @@ export default function AdminPanel() {
                 onChange={(e) => setPrice(e.target.value)}
                 className="border rounded-lg px-3 py-2 text-sm"
               />
+              <input
+                required
+                type="number"
+                min="0"
+                placeholder="Estoque"
+                value={stock}
+                onChange={(e) => setStock(e.target.value)}
+                className="border rounded-lg px-3 py-2 text-sm"
+              />
               <button
                 type="submit"
                 className="bg-slate-900 text-white rounded-lg px-4 py-2 text-sm font-medium hover:bg-slate-800"
@@ -114,7 +130,7 @@ export default function AdminPanel() {
                   <div>
                     <p className="font-semibold text-sm">{p.name}</p>
                     <p className="text-xs text-slate-500">
-                      {p.category} • Estoque: {p.stock} • R$ {p.price.toFixed(2).replace(".", ",")}
+                      {p.category} • Estoque: {p.stock} • {formatBRL(p.price)}
                     </p>
                   </div>
                   <button
@@ -143,7 +159,7 @@ export default function AdminPanel() {
                     </p>
                     <p className="text-xs mt-1">
                       {order.items.map((i) => `${i.qty}x ${i.name}`).join(", ")} —{" "}
-                      <strong>R$ {order.total.toFixed(2).replace(".", ",")}</strong>
+                      <strong>{formatBRL(order.total)}</strong>
                     </p>
                   </div>
                   <button

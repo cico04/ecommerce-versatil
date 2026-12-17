@@ -10,13 +10,13 @@ export function StoreProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem("saas_user");
+    const saved = localStorage.getItem("multistore_user");
     return saved ? JSON.parse(saved) : null;
   });
 
   useEffect(() => {
-    if (user) localStorage.setItem("saas_user", JSON.stringify(user));
-    else localStorage.removeItem("saas_user");
+    if (user) localStorage.setItem("multistore_user", JSON.stringify(user));
+    else localStorage.removeItem("multistore_user");
   }, [user]);
 
   const fetchAllData = async () => {
@@ -65,18 +65,16 @@ export function StoreProvider({ children }) {
     });
 
     if (error) {
-      alert("Erro ao entrar: " + error.message);
-      return false;
+      return { ok: false, error: "E-mail ou senha inválidos." };
     }
 
-    const userData = {
+    setUser({
       id: data.user.id,
       email: data.user.email,
       role,
       storeSlug: storeSlug || null,
-    };
-    setUser(userData);
-    return true;
+    });
+    return { ok: true };
   };
 
   const register = async ({ email, password, role, storeSlug }) => {
@@ -86,18 +84,16 @@ export function StoreProvider({ children }) {
     });
 
     if (error) {
-      alert("Erro ao cadastrar: " + error.message);
-      return false;
+      return { ok: false, error: error.message };
     }
 
-    const userData = {
+    setUser({
       id: data.user?.id,
       email: data.user?.email || email,
       role,
       storeSlug: storeSlug || null,
-    };
-    setUser(userData);
-    return true;
+    });
+    return { ok: true };
   };
 
   const logout = async () => {
@@ -142,7 +138,7 @@ export function StoreProvider({ children }) {
   };
 
   const createOrder = async (order) => {
-    const orderId = `ORD-${Math.floor(1000 + Math.random() * 9000)}`;
+    const orderId = `PED-${Math.floor(1000 + Math.random() * 9000)}`;
     const { data, error } = await supabase
       .from("orders")
       .insert([
